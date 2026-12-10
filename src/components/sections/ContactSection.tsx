@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { STUDIO_CONFIG } from "@/config/studio";
 import {
   Container,
@@ -74,15 +74,22 @@ function validateForm(values: FormValues): FormErrors {
  */
 export function ContactSection() {
   const formId = useId();
+  const startedAtRef = useRef<number | null>(null);
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
+  const [honeypot, setHoneypot] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
-  const [submittedMode, setSubmittedMode] = useState<
-    "live" | "preview" | null
-  >(null);
+  const [submitted, setSubmitted] = useState(false);
+  const [notConfigured, setNotConfigured] = useState(false);
+
+  useEffect(() => {
+    startedAtRef.current = Date.now();
+  }, []);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitting) return;
+
     const validationErrors = validateForm(values);
 
     if (Object.keys(validationErrors).length > 0) {
@@ -91,29 +98,48 @@ export function ContactSection() {
     }
 
     setErrors({});
-
-    if (!STUDIO_CONFIG.formEndpoint) {
-      setSubmittedMode("preview");
-      return;
-    }
-
+    setNotConfigured(false);
     setSubmitting(true);
+
     try {
-      const response = await fetch(STUDIO_CONFIG.formEndpoint, {
+      const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({
+          name: values.name,
+          email: values.email,
+          projectType: values.projectType,
+          message: values.message,
+          website: honeypot,
+          startedAt: startedAtRef.current,
+        }),
       });
 
+      const data = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        code?: string;
+        fieldErrors?: FormErrors;
+      };
+
       if (!response.ok) {
-        throw new Error("Request failed");
+        if (data.code === "NOT_CONFIGURED") {
+          setNotConfigured(true);
+        }
+        setErrors({
+          ...(data.fieldErrors ?? {}),
+          submit:
+            data.error ??
+            "Unable to send right now. Please try again or email us directly.",
+        });
+        return;
       }
 
-      setSubmittedMode("live");
+      setSubmitted(true);
     } catch {
       setErrors({
         submit:
-          "Unable to send right now. Please try again or reach out directly via email.",
+          "Network error while sending your enquiry. Please try again or reach out directly via email.",
       });
     } finally {
       setSubmitting(false);
@@ -122,8 +148,11 @@ export function ContactSection() {
 
   const handleReset = () => {
     setValues(INITIAL_VALUES);
+    setHoneypot("");
     setErrors({});
-    setSubmittedMode(null);
+    setNotConfigured(false);
+    setSubmitted(false);
+    startedAtRef.current = Date.now();
   };
 
   const mailtoHref = `mailto:${STUDIO_CONFIG.contactEmail}?subject=${encodeURIComponent(
@@ -177,10 +206,7 @@ export function ContactSection() {
                         "radial-gradient(circle at 32% 32%, #ffffff 0%, #a1a1aa 48%, #27272a 100%)",
                     }}
                   />
-                  <span className="type-meta text-muted">
-                    Direct Enquiry{" "}
-                    {STUDIO_CONFIG.isEmailPlaceholder ? "(Configurable)" : ""}
-                  </span>
+                  <span className="type-meta text-muted">Direct Enquiry</span>
                 </div>
 
                 <a
@@ -221,46 +247,24 @@ export function ContactSection() {
           {/* Right Column: Accessible Enquiry Form */}
           <div className="col-span-4 md:col-span-8 lg:col-span-6 lg:col-start-7">
             <Reveal delay={220}>
-              {submittedMode ? (
+              {submitted ? (
                 <div
                   role="status"
                   aria-live="polite"
                   className="border border-border-subtle bg-elevated/70 p-8 sm:p-10"
                 >
-                  <Eyebrow index="OK">
-                    {submittedMode === "live"
-                      ? "Enquiry Received"
-                      : "Enquiry Validated (Preview Mode)"}
-                  </Eyebrow>
+                  <Eyebrow index="OK">Enquiry Received</Eyebrow>
 
                   <h3 className="type-title mt-4 uppercase text-foreground">
-                    {submittedMode === "live"
-                      ? "Thank you for reaching out."
-                      : "Form backend not connected yet."}
+                    Thank you for reaching out.
                   </h3>
 
                   <p className="type-body mt-4 max-w-md text-secondary">
-                    {submittedMode === "live"
-                      ? "Your message has been delivered. We will review your enquiry and respond shortly."
-                      : "Your details passed validation, but no live form service is configured yet. You can open this enquiry in your email client below or configure NEXT_PUBLIC_CONTACT_ENDPOINT."}
+                    Your message has been delivered to DAZAI Studios. We will
+                    review your enquiry and respond shortly.
                   </p>
 
                   <div className="mt-8 flex flex-wrap items-center gap-6">
-                    {submittedMode === "preview" ? (
-                      <a
-                        href={mailtoHref}
-                        className="group inline-flex items-center gap-2 border border-border-strong bg-foreground px-5 py-3 font-mono text-xs uppercase tracking-[0.16em] text-background transition-colors duration-300 hover:bg-chrome"
-                      >
-                        <span>Open in Email Client</span>
-                        <span
-                          aria-hidden="true"
-                          className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                        >
-                          ↗
-                        </span>
-                      </a>
-                    ) : null}
-
                     <button
                       type="button"
                       onClick={handleReset}
@@ -274,8 +278,27 @@ export function ContactSection() {
                 <form
                   onSubmit={handleSubmit}
                   noValidate
+                  aria-busy={submitting}
                   className="relative flex flex-col gap-7 border border-border-strong/55 bg-elevated/92 p-6 backdrop-blur-md sm:p-8 lg:p-10"
                 >
+                  {/* Honeypot field for basic spam protection (ignored by password managers) */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+                  >
+                    <label htmlFor={`${formId}-hp`}>Leave blank</label>
+                    <input
+                      id={`${formId}-hp`}
+                      name="hp_check"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="new-password"
+                      data-lpignore="true"
+                      data-1p-ignore="true"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                    />
+                  </div>
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-foreground/50 via-chrome/25 to-transparent"
@@ -454,9 +477,19 @@ export function ContactSection() {
                   </div>
 
                   {errors.submit ? (
-                    <p role="alert" className="font-mono text-xs text-red-400">
-                      {errors.submit}
-                    </p>
+                    <div role="alert" className="flex flex-col gap-3">
+                      <p className="font-mono text-xs text-red-400">
+                        {errors.submit}
+                      </p>
+                      {notConfigured ? (
+                        <a
+                          href={mailtoHref}
+                          className="w-fit font-mono text-xs uppercase tracking-[0.16em] text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:text-chrome"
+                        >
+                          Open enquiry in email client ↗
+                        </a>
+                      ) : null}
+                    </div>
                   ) : null}
 
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
@@ -473,12 +506,6 @@ export function ContactSection() {
                         ↗
                       </span>
                     </button>
-
-                    {!STUDIO_CONFIG.formEndpoint ? (
-                      <span className="type-meta text-[10px] text-muted">
-                        Preview form — validates locally
-                      </span>
-                    ) : null}
                   </div>
                 </form>
               )}

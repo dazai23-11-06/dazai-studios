@@ -3,21 +3,23 @@
 import { useEffect, useState } from "react";
 import FluxLines from "../FluxLines";
 
-const DAZAI_FLUX_COLORS = ["#3f3f46", "#a1a1aa", "#f4f4f5"];
+const DAZAI_FLUX_COLORS = ["#52525b", "#a1a1aa", "#f4f4f5"];
 
 /**
- * Site-wide fixed FluxLines background covering the entire scrollable
- * DAZAI Studios experience with mobile and reduced-motion fallbacks.
+ * Site-wide fixed FluxLines background rendering continuous, subtle
+ * silver-white metallic threads across all sections and screen sizes.
  */
 export function SiteFluxBackground() {
   const [useCanvas, setUseCanvas] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
     const mobileQuery = window.matchMedia("(max-width: 767px)");
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const evaluate = () => {
-      if (mobileQuery.matches || motionQuery.matches) {
+      setIsMobile(mobileQuery.matches);
+      if (motionQuery.matches) {
         setUseCanvas(false);
         return;
       }
@@ -52,31 +54,31 @@ export function SiteFluxBackground() {
           transparent={false}
           backgroundColor="#050506"
           speed={0.22}
-          scale={0.42}
-          turbulence={0.55}
-          fluidity={0.22}
-          rimWidth={0.21}
-          sharpness={2.8}
-          shimmer={0.65}
-          glow={1.3}
-          lineWidth={0.55}
-          opacity={0.32}
+          scale={isMobile ? 0.95 : 1.15}
+          turbulence={0.65}
+          fluidity={0.15}
+          rimWidth={0.22}
+          sharpness={2.6}
+          shimmer={0.4}
+          glow={0.9}
+          lineWidth={0.7}
+          opacity={0.34}
           flowDirection="right"
-          mouseInteraction
+          mouseInteraction={!isMobile}
           mouseStrength={0.75}
           mouseRadius={0.32}
           mouseDampening={0.18}
           clickSwirl={false}
-          dpr={1.5}
+          dpr={isMobile ? 1 : 1.35}
           className="h-full w-full"
         />
       ) : (
-        /* Lightweight mobile / reduced-motion fallback */
+        /* Graceful fallback for prefers-reduced-motion or non-WebGL2 devices */
         <div
           className="h-full w-full"
           style={{
             background:
-              "radial-gradient(ellipse 75% 55% at 62% 38%, rgba(228,228,231,0.08) 0%, rgba(113,113,122,0.03) 45%, transparent 75%)",
+              "radial-gradient(ellipse 75% 55% at 62% 38%, rgba(228,228,231,0.07) 0%, rgba(113,113,122,0.025) 45%, transparent 75%)",
           }}
         />
       )}

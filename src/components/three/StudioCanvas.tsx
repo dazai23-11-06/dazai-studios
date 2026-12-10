@@ -120,12 +120,12 @@ function CinematicCamera({
     const rig = rigRef.current;
     const p = THREE.MathUtils.clamp(rig.heroToAbout, 0, 1);
     const capP = THREE.MathUtils.clamp(rig.capabilitiesProgress, 0, 3);
-    const smoothP = p * p * (3 - 2 * p);
 
     if (rig.isMobile) {
       const capNormalized = Math.min(capP, 1);
-      const basePosY = THREE.MathUtils.lerp(-0.55, 0.25, smoothP);
-      const basePosZ = THREE.MathUtils.lerp(7.2, 6.2, smoothP);
+      const camPhase = p < 0.48 ? 0 : 1;
+      const basePosY = camPhase === 0 ? -0.55 : 0.28;
+      const basePosZ = camPhase === 0 ? 7.2 : 6.2;
       desiredPosRef.current.set(
         0,
         THREE.MathUtils.lerp(basePosY, -0.35, capNormalized),
@@ -133,23 +133,18 @@ function CinematicCamera({
       );
       desiredLookRef.current.set(
         0,
-        THREE.MathUtils.lerp(
-          THREE.MathUtils.lerp(0.5, 0.25, smoothP),
-          0.3,
-          capNormalized
-        ),
+        THREE.MathUtils.lerp(camPhase === 0 ? 0.5 : 0.28, 0.3, capNormalized),
         0
       );
     } else {
-      // Hero (right) -> clean handoff -> About (lower-left) -> Cap 01 (right) -> Cap 02 (left) -> Cap 03 (right)
-      // Hold camera on right until Hero exits (p <= 0.45), then place on left for About (p >= 0.52)
+      // Hero (right) -> invisible gap (0.45..0.68) -> About (lower-left) -> Cap 01-03
       const camPhase = p < 0.48 ? 0 : 1;
       const heroAboutX = camPhase === 0 ? -1.75 : 1.45;
-      const heroAboutY = camPhase === 0 ? 0.04 : 0.34;
+      const heroAboutY = camPhase === 0 ? 0.04 : 0.38;
       const heroAboutZ = camPhase === 0 ? 5.6 : 5.15;
 
       const heroAboutLookX = camPhase === 0 ? -1.7 : 1.4;
-      const heroAboutLookY = camPhase === 0 ? 0 : 0.28;
+      const heroAboutLookY = camPhase === 0 ? 0 : 0.32;
 
       let targetX = heroAboutX;
       let targetY = heroAboutY;
@@ -168,7 +163,7 @@ function CinematicCamera({
         } else if (capP <= 2) {
           const t2 = (capP - 1) * (capP - 1) * (3 - 2 * (capP - 1));
           targetX = THREE.MathUtils.lerp(-1.55, 1.55, t2);
-          targetY = THREE.MathUtils.lerp(0.08, 0.08, t2);
+          targetY = 0.08;
           targetZ = THREE.MathUtils.lerp(5.15, 5.1, t2);
           targetLookX = THREE.MathUtils.lerp(-1.45, 1.45, t2);
           targetLookY = 0.04;
@@ -194,9 +189,9 @@ function CinematicCamera({
       desiredLookRef.current.set(targetLookX, targetLookY, 0);
     }
 
-    // Snap camera cleanly across the invisible handoff gap (0.45..0.52)
-    const inHandoffGap = p > 0.45 && p < 0.52 && capP === 0;
-    const dampFactor = reducedMotion || inHandoffGap ? 24 : 4.5;
+    // Complete camera repositioning while both sculptures are hidden (p in 0.45..0.68)
+    const inHandoffGap = p > 0.45 && p < 0.68 && capP === 0;
+    const dampFactor = reducedMotion || inHandoffGap ? 60 : 4.5;
     const dt = Math.min(delta, 0.05);
 
     state.camera.position.x = THREE.MathUtils.damp(
@@ -447,11 +442,12 @@ function EvolvingStudioSculpture({
       );
     }
 
-    // Sequential visibility & scale handoffs: Hero exits on right before About enters on lower-left
-    const heroFade = THREE.MathUtils.clamp(p / 0.44, 0, 1);
-    const aboutFade = THREE.MathUtils.clamp((p - 0.52) / 0.44, 0, 1);
-    const aboutOut = 1 - THREE.MathUtils.clamp(capP / 0.45, 0, 1);
+    // Sequential visibility & scale handoffs: Hero exits on right; About enters in lower-left after heading clears
     const smoothStep = (v: number) => v * v * (3 - 2 * v);
+    const heroFade = smoothStep(THREE.MathUtils.clamp(p / 0.44, 0, 1));
+    const aboutFade = smoothStep(THREE.MathUtils.clamp((p - 0.68) / 0.32, 0, 1));
+    const aboutOut = 1 - smoothStep(THREE.MathUtils.clamp(capP / 0.45, 0, 1));
+
     const capStageIn = smoothStep(THREE.MathUtils.clamp((capP - 0.3) / 0.55, 0, 1));
 
     heroGroup.visible = heroFade < 0.98 && capP < 0.1;
@@ -463,9 +459,13 @@ function EvolvingStudioSculpture({
 
     const aboutScaleFactor = aboutFade * aboutOut;
     aboutGroup.visible = aboutScaleFactor > 0.02;
-    aboutGroup.position.set(0, rig.isMobile ? -0.25 : -0.32, 0);
+    aboutGroup.position.set(
+      0,
+      THREE.MathUtils.lerp(-0.85, rig.isMobile ? -0.32 : -0.36, aboutFade),
+      0
+    );
     aboutGroup.scale.setScalar(
-      THREE.MathUtils.lerp(0.01, rig.isMobile ? 0.72 : 0.96, aboutScaleFactor)
+      THREE.MathUtils.lerp(0.35, rig.isMobile ? 0.72 : 0.96, aboutScaleFactor)
     );
     aboutGroup.rotation.x = 0.22;
 

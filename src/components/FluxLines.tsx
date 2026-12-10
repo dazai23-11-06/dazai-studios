@@ -164,31 +164,46 @@ void main() {
   }
   vec2 p = frag / uResolution.y * ref;
 
-  float spd = 200.0 * uSpeed;
+  float spd = 110.0 * uSpeed;
   float t = uTime;
-  vec2 dir = uFlow;
+  vec2 dir = normalize(uFlow);
   vec2 perp = vec2(-dir.y, dir.x);
-  float distort1 = vn(p + perp * (t * spd), 60.0, 10.0) * 50.0 * uTurbulence;
-  float distort2 = vn(p - perp * (t * spd), 120.0, 15.0) * 100.0 * uTurbulence;
-  float peaks = dbn(p + distort1 + dir * (t * spd * 0.5), 40.0, 1.0);
-  float peaks2 = dbn(p + distort2 - dir * (t * spd * 0.5), 40.0, 0.0);
-  float field = smin(peaks, peaks2, max(uFluidity, 0.001));
 
-  float slope = length(vec2(dFdx(field), dFdy(field)));
-  float gap = abs(field - 0.4);
-  float pixels = gap / max(slope, 1e-6);
-  float halfBand = max(uRimWidth, 0.001) * 0.5;
-  float across = max(gap / halfBand, pixels / uMaxHalf);
-  float band = 5.0 * uRimWidth * (1.0 - across);
-  float reveal = smoothstep(0.2, 0.85, pull);
-  float shimmer = vn(p + dir * (t * spd * 0.5), 60.0, 12.0) * uShimmer * (1.0 - reveal * 0.75);
-  float lit = clamp(band - shimmer, 0.0, 1.0);
-  float glow = pow(lit, uSharpness) * uGlow * (1.0 + reveal * 0.25);
-  float core = uLine > 0.0 ? smoothstep(uLine + 0.75, uLine - 0.75, pixels) * max(smoothstep(0.08, 0.6, glow), reveal) : 0.0;
-  float shine = clamp(glow, 0.0, 1.0);
-  float energy = max(shine * shine, core * 0.85) * uReveal;
+  float along = dot(p, dir);
+  float across = dot(p, perp);
 
-  float h = clamp(0.5 + (peaks - peaks2) * 0.8, 0.0, 1.0);
+  // Layer 1: Primary continuous flowing metallic threads
+  float n1 = (vn(vec2(along * 0.32 - t * spd * 0.45, across * 0.14), 140.0, 3.0) - 0.5) * 2.0;
+  float wave1 = sin(along * 0.0055 - t * uSpeed * 0.9) * 38.0 * uTurbulence + n1 * 68.0 * uTurbulence;
+  float coord1 = (across + wave1) * 0.0095;
+  float f1 = abs(sin(coord1 * 3.14159265));
+  float slope1 = max(length(vec2(dFdx(f1), dFdy(f1))), 1e-6);
+  float px1 = f1 / slope1;
+
+  // Layer 2: Subtle deeper background threads with offset cadence
+  float n2 = (vn(vec2(along * 0.24 - t * spd * 0.28, across * 0.12 + 40.0), 170.0, 9.0) - 0.5) * 2.0;
+  float wave2 = cos(along * 0.0042 - t * uSpeed * 0.55) * 44.0 * uTurbulence + n2 * 76.0 * uTurbulence;
+  float coord2 = (across + wave2 + 36.0) * 0.0072;
+  float f2 = abs(sin(coord2 * 3.14159265));
+  float slope2 = max(length(vec2(dFdx(f2), dFdy(f2))), 1e-6);
+  float px2 = f2 / slope2;
+
+  // Smooth specular highlight traveling along each thread without breaking the line
+  float reveal = smoothstep(0.15, 0.85, pull);
+  float highlight1 = 0.55 + 0.45 * sin(along * 0.0045 - t * uSpeed * 1.15 + coord1 * 1.9);
+  float highlight2 = 0.4 + 0.35 * cos(along * 0.0035 - t * uSpeed * 0.75 + coord2 * 2.3);
+
+  float core1 = smoothstep(uLine + 0.85, max(uLine - 0.65, 0.0), px1);
+  float halo1 = exp(-px1 * px1 / max(42.0 * uRimWidth, 1.0)) * 0.32 * uGlow;
+  float thread1 = (core1 * (0.72 + 0.28 * highlight1) + halo1 * highlight1) * (1.0 + reveal * 0.35);
+
+  float core2 = smoothstep(uLine + 0.7, max(uLine - 0.7, 0.0), px2);
+  float halo2 = exp(-px2 * px2 / max(32.0 * uRimWidth, 1.0)) * 0.18 * uGlow;
+  float thread2 = (core2 * 0.45 * highlight2 + halo2 * highlight2) * (1.0 + reveal * 0.2);
+
+  float energy = clamp(max(thread1, thread2), 0.0, 1.0) * uReveal;
+
+  float h = clamp(0.45 + 0.4 * highlight1 + 0.15 * n1, 0.0, 1.0);
   vec3 tint = palette(h);
 
   if (uLight > 0.5) {

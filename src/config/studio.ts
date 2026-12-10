@@ -9,9 +9,7 @@ export interface SocialLink {
  */
 export const STUDIO_CONFIG = {
   contactEmail:
-    process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "contact@example.com",
-  isEmailPlaceholder: !process.env.NEXT_PUBLIC_CONTACT_EMAIL,
-  formEndpoint: process.env.NEXT_PUBLIC_CONTACT_ENDPOINT ?? null,
+    process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "dazaistudios23@gmail.com",
   socials: [
     { label: "Instagram", href: process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM ?? null },
     { label: "X / Twitter", href: process.env.NEXT_PUBLIC_SOCIAL_X ?? null },
