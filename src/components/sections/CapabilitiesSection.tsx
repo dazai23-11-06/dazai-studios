@@ -144,16 +144,20 @@ export function CapabilitiesSection({
         <EditorialGrid className="mt-8 items-end gap-y-8 sm:mt-10">
           <div className="col-span-4 md:col-span-8 lg:col-span-6">
             <Reveal delay={80}>
-              <h2 className="type-display uppercase">
-                <span className="text-foreground">WHAT WE </span>
-                <span className="text-chrome">DO.</span>
+              <h2 className="type-display">
+                <span className="font-sans font-medium tracking-[-0.03em] text-foreground">
+                  What we{" "}
+                </span>
+                <span className="font-display italic text-chrome text-[1.1em] font-normal">
+                  do.
+                </span>
               </h2>
             </Reveal>
           </div>
 
           <div className="col-span-4 md:col-span-8 lg:col-span-5 lg:col-start-8">
             <Reveal delay={140}>
-              <p className="type-body-lg max-w-md text-secondary">
+              <p className="type-body-lg max-w-[30rem] text-foreground/80">
                 From the first idea to the final experience, we bring design and
                 technology together to create meaningful digital work.
               </p>
@@ -242,9 +246,9 @@ export function CapabilitiesSection({
                     }`}
                   >
                     <Reveal>
-                      <div className="flex items-baseline justify-between gap-4 border-b border-border-subtle pb-5">
+                      <div className="flex items-baseline justify-between gap-4 pb-2">
                         <span
-                          className={`font-display text-6xl leading-none font-bold tracking-tighter transition-colors duration-500 sm:text-7xl lg:text-8xl ${
+                          className={`font-display italic text-6xl leading-none font-normal tracking-tight transition-colors duration-500 sm:text-7xl lg:text-8xl ${
                             isActive
                               ? "text-foreground"
                               : "text-muted group-hover:text-foreground"
@@ -253,32 +257,20 @@ export function CapabilitiesSection({
                           {item.number}
                         </span>
 
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            aria-hidden="true"
-                            className={`h-2 w-2 rounded-full transition-all duration-500 ${
-                              isActive
-                                ? "scale-125 opacity-100"
-                                : "opacity-55 group-hover:scale-125 group-hover:opacity-100"
-                            }`}
-                            style={{
-                              background:
-                                "radial-gradient(circle at 32% 32%, #ffffff 0%, #a1a1aa 48%, #27272a 100%)",
-                            }}
-                          />
-                          <span className="type-meta text-[10px] text-secondary transition-colors duration-300 group-hover:text-foreground">
-                            {isActive ? `${item.tag} · ACTIVE` : item.tag}
+                        {isActive ? (
+                          <span className="type-meta text-[11px] text-secondary">
+                            Active
                           </span>
-                        </div>
+                        ) : null}
                       </div>
                     </Reveal>
 
                     <Reveal delay={80}>
-                      <div className="flex flex-col gap-3">
-                        <h3 className="font-display text-3xl leading-[1.06] font-semibold tracking-[-0.02em] uppercase text-foreground transition-transform duration-500 ease-[var(--ease-editorial)] motion-reduce:transition-none group-hover:translate-x-1.5 sm:text-4xl lg:text-[2.75rem]">
+                      <div className="flex flex-col gap-4">
+                        <h3 className="font-display text-3xl leading-[1.06] font-normal tracking-[-0.02em] text-foreground transition-transform duration-500 ease-[var(--ease-editorial)] motion-reduce:transition-none group-hover:translate-x-1.5 sm:text-4xl lg:text-[2.85rem]">
                           {item.title}
                         </h3>
-                        <p className="type-body-lg max-w-md text-secondary">
+                        <p className="type-body-lg max-w-[30rem] text-foreground/80">
                           {item.description}
                         </p>
                       </div>
@@ -286,17 +278,12 @@ export function CapabilitiesSection({
 
                     <Reveal delay={140}>
                       <ul className="divide-y divide-border-subtle border-t border-b border-border-subtle">
-                        {item.services.map((service, serviceIdx) => (
+                        {item.services.map((service) => (
                           <li
                             key={service}
-                            className="flex items-center justify-between gap-4 py-3.5 text-foreground/95 transition-colors duration-300 group-hover:text-foreground"
+                            className="py-3.5 text-base leading-relaxed text-foreground/85 transition-colors duration-300 group-hover:text-foreground"
                           >
-                            <span className="text-[15px] leading-snug sm:text-base">
-                              {service}
-                            </span>
-                            <span className="type-meta text-[10px] text-secondary/80">
-                              {item.number}.{serviceIdx + 1}
-                            </span>
+                            {service}
                           </li>
                         ))}
                       </ul>

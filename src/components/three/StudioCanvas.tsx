@@ -43,12 +43,12 @@ function useStudioEnvTexture(): THREE.Texture | null {
       envScene.add(mesh);
     };
 
-    // High-contrast studio softboxes so polished chrome pops against obsidian
-    addStrip([6.5, 6.6, 7.0], [0, 6, 0.5], [Math.PI / 2, 0, 0], [11, 3.4, 1]);
-    addStrip([4.2, 4.5, 5.2], [-6, 1.5, 2], [0, Math.PI / 2.4, 0], [5, 7, 1]);
-    addStrip([4.5, 4.3, 4.0], [6, 0.5, 1.5], [0, -Math.PI / 2.2, 0], [4, 6, 1]);
-    addStrip([3.4, 3.5, 3.8], [0, 4, -6], [0.4, 0, 0], [8, 2.2, 1]);
-    addStrip([1.1, 1.15, 1.25], [0, -6, 0], [-Math.PI / 2, 0, 0], [12, 12, 1]);
+    // Exhibition studio softboxes: crisp top/side highlights with deep obsidian shadows
+    addStrip([5.8, 5.9, 6.2], [0, 6, 0.5], [Math.PI / 2, 0, 0], [10, 3.0, 1]);
+    addStrip([3.4, 3.7, 4.3], [-6, 1.8, 2], [0, Math.PI / 2.4, 0], [4.5, 6.5, 1]);
+    addStrip([2.8, 2.7, 2.5], [6, 0.4, 1.5], [0, -Math.PI / 2.2, 0], [3.5, 5.5, 1]);
+    addStrip([2.6, 2.7, 3.0], [0, 4.2, -6], [0.4, 0, 0], [7.5, 2.0, 1]);
+    addStrip([0.55, 0.58, 0.65], [0, -6, 0], [-Math.PI / 2, 0, 0], [12, 12, 1]);
 
     const renderTarget = pmrem.fromScene(envScene, 0.035);
     const frame = requestAnimationFrame(() =>
@@ -112,20 +112,23 @@ function CinematicCamera({
   rigRef: RefObject<ScrollRigState>;
   reducedMotion: boolean;
 }) {
-  const lookTargetRef = useRef(new THREE.Vector3(-1.7, 0, 0));
-  const desiredPosRef = useRef(new THREE.Vector3(-1.75, 0.04, 5.6));
-  const desiredLookRef = useRef(new THREE.Vector3(-1.7, 0, 0));
+  const lookTargetRef = useRef(new THREE.Vector3(-1.52, 0.01, 0));
+  const desiredPosRef = useRef(new THREE.Vector3(-1.58, 0.04, 5.35));
+  const desiredLookRef = useRef(new THREE.Vector3(-1.52, 0.01, 0));
 
   useFrame((state, delta) => {
     const rig = rigRef.current;
+    const dolly = THREE.MathUtils.clamp(rig.heroDolly, 0, 1);
     const p = THREE.MathUtils.clamp(rig.heroToAbout, 0, 1);
     const capP = THREE.MathUtils.clamp(rig.capabilitiesProgress, 0, 3);
+    const smoothDolly = dolly * dolly * (3 - 2 * dolly);
 
     if (rig.isMobile) {
       const capNormalized = Math.min(capP, 1);
       const camPhase = p < 0.48 ? 0 : 1;
-      const basePosY = camPhase === 0 ? -0.55 : 0.28;
-      const basePosZ = camPhase === 0 ? 7.2 : 6.2;
+      const heroZ = THREE.MathUtils.lerp(7.0, 6.5, smoothDolly);
+      const basePosY = camPhase === 0 ? -0.52 : 0.28;
+      const basePosZ = camPhase === 0 ? heroZ : 6.2;
       desiredPosRef.current.set(
         0,
         THREE.MathUtils.lerp(basePosY, -0.35, capNormalized),
@@ -133,18 +136,22 @@ function CinematicCamera({
       );
       desiredLookRef.current.set(
         0,
-        THREE.MathUtils.lerp(camPhase === 0 ? 0.5 : 0.28, 0.3, capNormalized),
+        THREE.MathUtils.lerp(camPhase === 0 ? 0.48 : 0.28, 0.3, capNormalized),
         0
       );
     } else {
-      // Hero (right) -> invisible gap (0.45..0.68) -> About (lower-left) -> Cap 01-03
+      // Hero (right, subtle dolly-in) -> invisible gap (0.45..0.68) -> About (lower-left) -> Cap 01-03
       const camPhase = p < 0.48 ? 0 : 1;
-      const heroAboutX = camPhase === 0 ? -1.75 : 1.45;
-      const heroAboutY = camPhase === 0 ? 0.04 : 0.38;
-      const heroAboutZ = camPhase === 0 ? 5.6 : 5.15;
+      const heroX = -1.58;
+      const heroY = THREE.MathUtils.lerp(0.04, 0.08, smoothDolly);
+      const heroZ = THREE.MathUtils.lerp(5.35, 4.75, smoothDolly);
 
-      const heroAboutLookX = camPhase === 0 ? -1.7 : 1.4;
-      const heroAboutLookY = camPhase === 0 ? 0 : 0.32;
+      const heroAboutX = camPhase === 0 ? heroX : 1.45;
+      const heroAboutY = camPhase === 0 ? heroY : 0.38;
+      const heroAboutZ = camPhase === 0 ? heroZ : 5.15;
+
+      const heroAboutLookX = camPhase === 0 ? -1.52 : 1.4;
+      const heroAboutLookY = camPhase === 0 ? 0.01 : 0.32;
 
       let targetX = heroAboutX;
       let targetY = heroAboutY;
@@ -189,8 +196,8 @@ function CinematicCamera({
       desiredLookRef.current.set(targetLookX, targetLookY, 0);
     }
 
-    // Complete camera repositioning while both sculptures are hidden (p in 0.45..0.68)
-    const inHandoffGap = p > 0.45 && p < 0.68 && capP === 0;
+    // Complete camera repositioning across brief handoff gap (0.48..0.56)
+    const inHandoffGap = p > 0.48 && p < 0.56 && capP === 0;
     const dampFactor = reducedMotion || inHandoffGap ? 60 : 4.5;
     const dt = Math.min(delta, 0.05);
 
@@ -442,17 +449,24 @@ function EvolvingStudioSculpture({
       );
     }
 
-    // Sequential visibility & scale handoffs: Hero exits on right; About enters in lower-left after heading clears
+    // Sequential visibility & scale handoffs: Hero exits on right (<=0.50); About enters in lower-left (>=0.55)
     const smoothStep = (v: number) => v * v * (3 - 2 * v);
-    const heroFade = smoothStep(THREE.MathUtils.clamp(p / 0.44, 0, 1));
-    const aboutFade = smoothStep(THREE.MathUtils.clamp((p - 0.68) / 0.32, 0, 1));
+    const heroFade = smoothStep(THREE.MathUtils.clamp(p / 0.5, 0, 1));
+    const aboutFade = smoothStep(THREE.MathUtils.clamp((p - 0.55) / 0.45, 0, 1));
     const aboutOut = 1 - smoothStep(THREE.MathUtils.clamp(capP / 0.45, 0, 1));
 
     const capStageIn = smoothStep(THREE.MathUtils.clamp((capP - 0.3) / 0.55, 0, 1));
 
     heroGroup.visible = heroFade < 0.98 && capP < 0.1;
+    const targetHeroScale = THREE.MathUtils.lerp(
+      rig.isMobile ? 0.64 : 0.9,
+      0.01,
+      heroFade
+    );
     heroGroup.scale.setScalar(
-      THREE.MathUtils.lerp(rig.isMobile ? 0.62 : 0.76, 0.01, heroFade)
+      reducedMotion
+        ? targetHeroScale
+        : THREE.MathUtils.lerp(heroGroup.scale.x, targetHeroScale, 0.07)
     );
     heroGroup.rotation.x = 0.18;
     heroGroup.rotation.z = 0.08;
@@ -536,7 +550,11 @@ function EvolvingStudioSculpture({
   return (
     <group ref={rootRef}>
       {/* Chapter 01 Sculpture: Liquid-metal fluid chrome ribbons */}
-      <group ref={heroGroupRef} rotation={[0.18, -0.35, 0.08]}>
+      <group
+        ref={heroGroupRef}
+        rotation={[0.18, -0.35, 0.08]}
+        scale={0.72}
+      >
         <mesh geometry={primaryGeo}>
           <meshPhysicalMaterial
             color="#f4f5f7"
@@ -818,20 +836,20 @@ export function StudioCanvas({
       {/* Persistent WebGL Canvas */}
       {webglReady === true ? (
         <div
-          className={`absolute inset-0 transition-opacity duration-700 ${
+          className={`absolute inset-0 transition-opacity duration-500 ease-out ${
             sceneReady ? "opacity-100" : "opacity-0"
           }`}
         >
           <Canvas
             dpr={isMobile ? [1, 1.35] : [1, 2]}
             frameloop={tabVisible && !reducedMotion ? "always" : "demand"}
-            camera={{ position: [-1.75, 0.04, 5.6], fov: 38 }}
+            camera={{ position: [-1.58, 0.04, 5.35], fov: 38 }}
             gl={{
               alpha: true,
               antialias: true,
               powerPreference: "high-performance",
               toneMapping: THREE.ACESFilmicToneMapping,
-              toneMappingExposure: 1.28,
+              toneMappingExposure: 1.18,
             }}
             onCreated={({ gl }) => {
               requestAnimationFrame(() => setSceneReady(true));
@@ -846,18 +864,18 @@ export function StudioCanvas({
             }}
             style={{ background: "transparent" }}
           >
-            <fog attach="fog" args={["#050506", 7.5, 14]} />
+            <fog attach="fog" args={["#050506", 7.0, 13.0]} />
             <directionalLight
-              position={[4, 5, 4]}
-              intensity={2.4}
+              position={[5, 6, 4]}
+              intensity={2.35}
               color="#ffffff"
             />
             <directionalLight
-              position={[-5, 2, -3]}
-              intensity={1.6}
-              color="#e2e8f0"
+              position={[-5, 2.5, -4]}
+              intensity={1.65}
+              color="#dce6f2"
             />
-            <pointLight position={[0, -4, 2]} intensity={0.9} color="#a1a1aa" />
+            <pointLight position={[0, -4, 2]} intensity={0.45} color="#71717a" />
 
             <CinematicCamera rigRef={rigRef} reducedMotion={reducedMotion} />
             <EvolvingStudioSculpture

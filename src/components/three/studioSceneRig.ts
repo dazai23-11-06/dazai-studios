@@ -1,6 +1,8 @@
 import * as THREE from "three";
 
 export interface ScrollRigState {
+  /** 0..1 subtle scroll-linked dolly-in within the Hero section */
+  heroDolly: number;
   /** 0 = Chapter 01 (Hero), 1 = Chapter 02 (About) */
   heroToAbout: number;
   /** 0..1 scroll progress within About before Capabilities */
@@ -22,6 +24,7 @@ export interface ScrollRigState {
 
 export function createInitialRigState(): ScrollRigState {
   return {
+    heroDolly: 0,
     heroToAbout: 0,
     aboutExit: 0,
     capabilitiesProgress: 0,

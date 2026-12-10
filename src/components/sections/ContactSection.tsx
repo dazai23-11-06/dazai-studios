@@ -6,7 +6,6 @@ import {
   Container,
   EditorialGrid,
   Eyebrow,
-  Hairline,
   Section,
 } from "../layout/Primitives";
 import { Reveal } from "../ui/Reveal";
@@ -171,43 +170,33 @@ export function ContactSection() {
         </Reveal>
 
         <EditorialGrid className="mt-8 sm:mt-10">
-          <div className="col-span-4 md:col-span-8 lg:col-span-11">
+          <div className="col-span-4 md:col-span-8 lg:col-span-10">
             <Reveal delay={80}>
-              <h2 className="type-display uppercase">
-                <span className="block text-foreground">HAVE AN IDEA?</span>
-                <span className="text-chrome block">
-                  LET&apos;S MAKE IT REAL.
+              <h2 className="type-display">
+                <span className="block font-sans font-medium tracking-[-0.03em] text-foreground">
+                  Have an idea?
+                </span>
+                <span className="font-display italic text-chrome block text-[1.1em] font-normal">
+                  Let&apos;s make it real.
                 </span>
               </h2>
             </Reveal>
           </div>
         </EditorialGrid>
 
-        <Hairline className="my-[var(--space-block)]" />
-
-        <EditorialGrid className="items-start gap-y-14">
+        <EditorialGrid className="mt-14 items-start gap-y-14 sm:mt-16">
           {/* Left Column: Supporting Copy + Prominent Email CTA */}
           <div className="col-span-4 flex flex-col gap-10 md:col-span-8 lg:col-span-5">
             <Reveal delay={140}>
-              <p className="type-body-lg max-w-md text-foreground/80">
+              <p className="type-body-lg max-w-[30rem] text-foreground/85">
                 Have a project in mind, an interesting idea or simply want to
                 collaborate? We&apos;d love to hear from you.
               </p>
             </Reveal>
 
             <Reveal delay={200}>
-              <div className="flex flex-col gap-5 border-t border-border-subtle pt-6">
-                <div className="flex items-center gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 rounded-full"
-                    style={{
-                      background:
-                        "radial-gradient(circle at 32% 32%, #ffffff 0%, #a1a1aa 48%, #27272a 100%)",
-                    }}
-                  />
-                  <span className="type-meta text-muted">Direct Enquiry</span>
-                </div>
+              <div className="flex flex-col gap-5 pt-2">
+                <span className="type-meta text-muted">Direct Enquiry</span>
 
                 <a
                   href={`mailto:${STUDIO_CONFIG.contactEmail}`}

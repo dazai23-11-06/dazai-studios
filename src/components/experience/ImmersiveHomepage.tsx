@@ -11,12 +11,12 @@ import {
   Container,
   EditorialGrid,
   Eyebrow,
-  Hairline,
   Section,
 } from "../layout/Primitives";
 import { ApproachSection } from "../sections/ApproachSection";
 import { CapabilitiesSection } from "../sections/CapabilitiesSection";
 import { ContactSection } from "../sections/ContactSection";
+import TechText from "../TechText";
 import { createInitialRigState } from "../three/studioSceneRig";
 
 const StudioCanvas = dynamic(
@@ -31,11 +31,6 @@ const SiteFluxBackground = dynamic(
     ),
   { ssr: false }
 );
-
-const STUDIO_NOTES = [
-  { label: "01.01 // Focus", value: "Design, Technology & Creativity" },
-  { label: "01.02 // Practice", value: "Independent Creative Digital Studio" },
-] as const;
 
 /**
  * Orchestrates the persistent 3D WebGL environment, site-wide FluxLines,
@@ -69,40 +64,29 @@ export function ImmersiveHomepage() {
 
     const ctx = gsap.context(() => {
       if (!prefersReducedMotion) {
-        // Chapter 01: Restrained, unclipped typography reveal
+        // Chapter 01: Brisk, coordinated entrance after atmosphere establishes
         const introTl = gsap.timeline({
-          delay: 0.08,
+          delay: 0.14,
           defaults: { ease: "power3.out" },
         });
 
         introTl
           .fromTo(
             ".studio-wordmark",
-            { y: -10, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.65 }
+            { y: -8, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.55 }
           )
           .fromTo(
             ".hero-eyebrow",
-            { y: 12, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.6 },
-            "-=0.4"
-          )
-          .fromTo(
-            ".hero-word",
-            { y: 24, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.85,
-              stagger: 0.12,
-            },
+            { y: 10, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.5 },
             "-=0.35"
           )
           .fromTo(
             ".hero-meta",
-            { y: 16, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.7, stagger: 0.1 },
-            "-=0.45"
+            { y: 12, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.6, stagger: 0.08 },
+            "-=0.15"
           );
 
         // Chapter 02: Reveal About headline after Hero sculpture has exited cleanly
@@ -139,6 +123,17 @@ export function ImmersiveHomepage() {
             "-=0.45"
           );
       }
+
+      // Subtle scroll-linked camera dolly-in within the Hero section
+      ScrollTrigger.create({
+        trigger: "#hero",
+        start: "top top",
+        end: "bottom 40%",
+        scrub: prefersReducedMotion ? false : 0.9,
+        onUpdate: (self) => {
+          rigRef.current.heroDolly = self.progress;
+        },
+      });
 
       // Complete Hero -> About 3D handoff before About headline reaches upper viewport
       ScrollTrigger.create({
@@ -258,16 +253,70 @@ export function ImmersiveHomepage() {
           <Container className="relative z-20 my-auto py-8 sm:py-10 lg:py-12">
             <EditorialGrid className="items-center gap-y-8 lg:gap-y-0">
               <div className="col-span-4 md:col-span-8 lg:col-span-7">
-                <h1 className="type-hero uppercase tracking-[-0.045em]">
-                  <span className="hero-word block text-foreground">
-                    IDEAS
-                  </span>
-                  <span className="hero-word block text-foreground">
-                    INTO
-                  </span>
-                  <span className="hero-word text-chrome block">
-                    EXPERIENCES.
-                  </span>
+                <h1 className="w-full" aria-label="IDEAS INTO EXPERIENCES.">
+                  <span className="sr-only">IDEAS INTO EXPERIENCES.</span>
+                  <div
+                    aria-hidden="true"
+                    className="-ml-[4%] flex w-[104%] flex-col gap-0.5 sm:gap-1"
+                  >
+                    {(
+                      [
+                        {
+                          text: "Ideas",
+                          fontClass: "font-sans",
+                          weight: 600,
+                          tracking: -0.035,
+                          color: "#f4f4f5",
+                          duration: 1.35,
+                        },
+                        {
+                          text: "into",
+                          fontClass: "font-display",
+                          weight: 400,
+                          tracking: -0.02,
+                          color: "#9a9aa3",
+                          duration: 1.5,
+                        },
+                        {
+                          text: "Experiences.",
+                          fontClass: "font-display",
+                          weight: 400,
+                          tracking: -0.025,
+                          color: "#e4e4e7",
+                          duration: 1.75,
+                        },
+                      ] as const
+                    ).map((line) => (
+                      <div
+                        key={line.text}
+                        className={`${line.fontClass} h-[3.4rem] w-full sm:h-[4.6rem] lg:h-[5.8rem]`}
+                      >
+                        <TechText
+                          text={line.text}
+                          fontWeight={line.weight}
+                          fontSize={108}
+                          letterSpacing={line.tracking}
+                          color={line.color}
+                          accentColor="#ffffff"
+                          align="left"
+                          intro="assemble"
+                          introDuration={line.duration}
+                          speed={1}
+                          specks={0}
+                          reveal="off"
+                          reach={0}
+                          lineStyle="solid"
+                          strokeWidth={1.1}
+                          labels={false}
+                          guides={false}
+                          selection={false}
+                          draggable={false}
+                          sweep={false}
+                          clickKick={false}
+                        />
+                      </div>
+                    ))}
+                  </div>
                 </h1>
               </div>
 
@@ -282,8 +331,8 @@ export function ImmersiveHomepage() {
           <Container className="relative z-20">
             <div className="border-t border-border-subtle pt-6 sm:pt-8">
               <EditorialGrid className="items-end gap-y-6">
-                <div className="hero-meta col-span-4 flex flex-col items-start gap-5 md:col-span-6 lg:col-span-7">
-                  <p className="type-body-lg max-w-md text-secondary">
+                <div className="hero-meta col-span-4 flex flex-col items-start gap-6 md:col-span-6 lg:col-span-7">
+                  <p className="type-body-lg max-w-[30rem] text-foreground/80">
                     An independent creative digital studio exploring the
                     intersection of design, technology and creativity.
                   </p>
@@ -343,49 +392,40 @@ export function ImmersiveHomepage() {
 
           <Container className="relative z-10">
             <div className="about-eyebrow">
-              <Eyebrow index="01">About DAZAI</Eyebrow>
+              <Eyebrow index="01">About</Eyebrow>
             </div>
 
-            <EditorialGrid className="mt-8 sm:mt-10">
-              <div className="col-span-4 md:col-span-8 lg:col-span-11">
-                <h2 className="type-display uppercase">
-                  <span className="about-word block text-foreground">
-                    WE TURN IDEAS INTO
+            <EditorialGrid className="mt-8 sm:mt-12">
+              <div className="col-span-4 md:col-span-8 lg:col-span-10">
+                <h2 className="type-display">
+                  <span className="about-word block font-sans font-medium tracking-[-0.03em] text-foreground">
+                    We turn ideas into
                   </span>
-                  <span className="about-word text-chrome block">
-                    DIGITAL REALITIES.
+                  <span className="about-word font-display italic text-chrome block text-[1.12em] font-normal">
+                    digital realities.
                   </span>
                 </h2>
               </div>
             </EditorialGrid>
 
-            <Hairline className="my-[var(--space-block)]" />
+            <EditorialGrid className="mt-16 items-end gap-y-12 sm:mt-20 lg:mt-24 lg:min-h-[20rem]">
+              {/* Open spatial stage for the Chapter 02 3D sculpture */}
+              <div
+                aria-hidden="true"
+                className="col-span-4 min-h-[12rem] md:col-span-8 lg:col-span-5 lg:min-h-[18rem]"
+              />
 
-            <EditorialGrid className="items-end gap-y-12 lg:min-h-[22rem]">
-              {/* Open spatial stage for the evolved Chapter 02 3D sculpture */}
-              <div className="about-stagger col-span-4 flex min-h-[14rem] items-end md:col-span-8 lg:col-span-5 lg:min-h-[20rem]">
-                <p className="type-meta text-[10px] text-muted">
-                  FIG. 01 — KINETIC CHROME // CHAPTER 02
+              {/* Asymmetric editorial studio introduction */}
+              <div className="col-span-4 flex flex-col gap-6 md:col-span-7 lg:col-span-5 lg:col-start-8">
+                <p className="about-stagger font-display italic text-2xl leading-snug text-foreground/90 sm:text-[1.75rem]">
+                  Independent creative digital studio.
                 </p>
-              </div>
-
-              {/* Studio introduction & technical notes */}
-              <div className="col-span-4 flex flex-col gap-10 md:col-span-8 lg:col-span-6 lg:col-start-7">
-                <p className="about-stagger type-body-lg max-w-xl text-secondary">
+                <p className="about-stagger max-w-[32rem] font-sans text-[1.0625rem] leading-[1.8] text-foreground/80 sm:text-[1.125rem]">
                   DAZAI Studios is an independent creative digital studio
                   exploring the intersection of design, technology and
                   creativity. We approach every idea with curiosity, intention
                   and a focus on meaningful digital experiences.
                 </p>
-
-                <dl className="about-stagger grid grid-cols-1 gap-6 border-t border-border-subtle pt-6 sm:grid-cols-2">
-                  {STUDIO_NOTES.map((note) => (
-                    <div key={note.label} className="flex flex-col gap-1.5">
-                      <dt className="type-meta text-muted">{note.label}</dt>
-                      <dd className="type-body text-secondary">{note.value}</dd>
-                    </div>
-                  ))}
-                </dl>
               </div>
             </EditorialGrid>
           </Container>
